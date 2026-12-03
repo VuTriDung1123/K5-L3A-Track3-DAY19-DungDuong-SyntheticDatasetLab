@@ -71,12 +71,39 @@ Mỗi thành viên tự viết một mục bên dưới (chép mẫu, đổi ti�
 
 ### Phần việc phụ trách
 
-_(Khổng Tiến Dương điền phần việc Environment, Reference solver và Sinh dữ liệu thô — commit `e08c8ca`.)_
+- **Phần 1 (Environment & Reference solver):** Thiết kế và xây dựng environment SQLite in-memory đa bước (`reset`, `step`, bộ tool JSON, 6 dạng bài toán rẽ nhánh có điều kiện, cơ chế xuất snapshot DB) và lời giải tham chiếu deterministic cùng script sanity-check tại [`src/env.py`](src/env.py), [`src/reference.py`](src/reference.py), [`src/__init__.py`](src/__init__.py).
+- **Phần 2 (Sinh dữ liệu thô — Pilot & Full Raw Dataset):** Kiểm tra API khả dụng, viết generator gọi LLM đa lượt có xoay vòng key/chống 429, chạy pilot hiệu chỉnh độ khó và sinh toàn bộ tập trajectory thô bàn giao cho Người B tại [`src/generate.py`](src/generate.py), [`data/pilot_trajectories.jsonl`](data/pilot_trajectories.jsonl), [`data/raw_trajectories.jsonl`](data/raw_trajectories.jsonl).
+- Bản báo cáo cá nhân tách riêng: [`KhongTienDuong-2A202603467.md`](KhongTienDuong-2A202603467.md).
 
 ### Đóng góp cụ thể
 
-_(Đang chờ thành viên điền.)_
+- **Environment SQLite (`src/env.py` — `OrderSQLiteEnv`):**
+  - Tạo DB SQLite in-memory hoàn toàn deterministic theo `(seed, difficulty)` gồm 4 bảng: `users(id, name, tier, balance)`, `products(id, name, category, price, stock)`, `orders(id, user_id, product_id, qty, total, status, refunded)`, `coupons(code, discount_amount, min_order_total, used)`. Toàn bộ giá bán là số nguyên bội số của 10 để phép tính ưu đãi VIP 10% (`subtotal // 10`) chính xác tuyệt đối, không lệch dấu phẩy động.
+  - Xây dựng **10 tool JSON**: 6 tool đọc (`get_user`, `get_product`, `list_products`, `get_order`, `list_user_orders`, `get_coupon`), 3 tool ghi tách biệt (`cancel_order`, `refund_order`, `create_order`) và `finish`. Trong đó `cancel_order` và `refund_order` cố tình giữ ở mức low-level DB wrapper (không tự chặn hủy đơn `shipped`/`delivered` hay hoàn tiền trước khi hủy) để buộc agent kiểm tra trạng thái DB đúng quy trình và tạo không gian kiểm thử/red-team cho verifier.
+  - Thiết kế **6 template nghiệp vụ rẽ nhánh** (2–5 điều kiện): `cancel_refund_reorder`, `cancel_refund_fallback`, `coupon_conditional_order`, `bulk_cancel_and_order`, `budget_reserve_reorder`, `cheapest_in_category`; cài sẵn các ca biên tự nhiên (~15% bẫy đơn thuộc user khác, ~55% số dư ban đầu sát ngưỡng buộc phải hoàn tiền trước khi mua mới, tinh chỉnh tỷ lệ kích hoạt nhánh fallback và ngưỡng giữ số dư `min_reserve`).
+  - Cung cấp `dump_state()` (xuất 4 bảng đã sort theo khóa chính) và `get_trajectory()` (lưu đầy đủ `raw_action`, `tool`, `args`, `observation`, `db_mutated`) làm hợp đồng dữ liệu thống nhất cho Người B.
+- **Lời giải tham chiếu & Sanity-check (`src/reference.py`):**
+  - Viết `reference_solution(seed, difficulty)` chạy hoàn toàn qua giao diện công khai `env.step(action)` để trả về `initial_db`, `expected_db`, `actions`, `trajectory` chuẩn.
+  - Chạy sanity-check trên **100 seeds (`0..99`, `difficulty="mixed"`)** và **30 seeds (`0..29`, `difficulty="hard"`)**: đạt **100% giải được** (`terminated_reason == "finish"`), **100% deterministic** khi chạy lặp 2 lần; số bước chuẩn `4–10` (trung bình `6.19`), phủ đầy đủ các nhánh nghiệp vụ trên 100 seeds (`36` no_db_change, `46` có hủy đơn, `53` có tạo đơn mới, `10` dùng coupon, `5` bị chặn bởi `min_reserve`, `5` rẽ nhánh fallback).
+- **Generator, Pilot & Sinh Full Raw Dataset (`src/generate.py`):**
+  - Khảo sát và kiểm tra tình trạng các API miễn phí trong `.env` ngoài repo (xác định 3 Gemini key hoạt động: `GEMINI_API_KEY2`, `GEMINI_API_KEY4`, `GEMINI_API_KEY5`; 1 OpenRouter key free tier; không lưu/commit bất kỳ API key nào vào repo và đã chạy kiểm tra quét secret trước khi push).
+  - **Chạy Pilot (`data/pilot_trajectories.jsonl`):** `12 seeds (0..11) × 2 lượt = 24 trajectories` với `gemini-3.1-flash-lite`, `temperature=0.8` trong `89.5s` (`20 finish`, `4 api_error` HTTP 429 do burst RPM). Phát hiện sớm hành vi lỗi thật của model (dừng sớm ở `seed 6`, ảo giác báo *"Đơn hàng mới đã được tạo thành công"* nhưng không gọi `create_order` ở `seed 5`, và phân tách PASS/FAIL trên cùng `seed 11`).
+  - Nâng cấp `LLMClient` thêm **giãn nhịp theo từng key (`_min_key_interval = 2.5s`)**, tự đọc `retryDelay` để **cooldown riêng key bị 429**, đa luồng (`--workers 4`) và hỗ trợ `--resume`.
+  - **Chạy sinh Full Raw Dataset (`data/raw_trajectories.jsonl`):** `30 seeds (0..29) × 4 lượt = 120 trajectories` (`20 lượt/template`), `gemini-3.1-flash-lite`, `temperature=0.9`, `difficulty="mixed"`, `max_steps=14`, `max_tokens=512`; hoàn tất trong `1120.8s` với **120/120 `finish`**, **0 `api_error`**, số bước `min=2`, `max=10`, `avg=5.82`, lưu nguyên trạng không tự lọc để Người B chấm và thống kê.
+- **Khai báo công cụ hỗ trợ:** Có sử dụng AI coding assistant để hỗ trợ viết code `env.py`, `reference.py`, `generate.py`, kiểm tra API và xác minh toàn vẹn dữ liệu JSONL; toàn bộ sanity-check 100 seeds, pilot 24 lượt và full run 120 lượt đều được chạy và kiểm chứng trực tiếp.
 
 ### Bằng chứng
 
-_(Đang chờ thành viên điền.)_
+- **Commit chính:** `e08c8ca` (*Person A: add SQLite order env, reference solver, generator, and 120 raw trajectories*) trên nhánh `main` của repo `https://github.com/VuTriDung1123/K5-L3A-Track3-DAY19-DungDuong-SyntheticDatasetLab`.
+- **Các file đóng góp:** [`src/__init__.py`](src/__init__.py), [`src/env.py`](src/env.py), [`src/reference.py`](src/reference.py), [`src/generate.py`](src/generate.py), [`data/pilot_trajectories.jsonl`](data/pilot_trajectories.jsonl), [`data/raw_trajectories.jsonl`](data/raw_trajectories.jsonl).
+- **Lệnh chạy lại phần Người A:**
+  ```bash
+  # Kiểm tra tính giải được & tính xác định trên 100 seeds (offline, không cần API key)
+  python -m src.reference --num-seeds 100 --difficulty mixed
+
+  # Sinh lại 120 raw trajectories (cần GEMINI_API_KEY* trong .env hoặc biến môi trường)
+  python -m src.generate --provider gemini --model gemini-3.1-flash-lite --seed-start 0 --num-tasks 30 --runs-per-task 4 --difficulty mixed --temperature 0.9 --max-tokens 512 --workers 4 --output data/raw_trajectories.jsonl
+  ```
+- **Giới hạn ghi nhận từ phía Environment & Generator (đồng bộ với `README.md`):**
+  - `parse_action_text()` và `env.py` chấp nhận `finish` với `args={}` (khi model đặt `"summary"` ở top-level thay vì trong `"args"`), dẫn tới 94/120 lượt có `args.summary` rỗng (dù chuỗi gốc vẫn được lưu đầy đủ trong `raw_action`).
+  - Với `gemini-3.1-flash-lite`, độ khó hiện tại tạo ra 21/30 task toàn PASS (riêng `bulk_cancel_and_order` đạt 20/20) và 4 task hỗn hợp; nếu mở rộng sau lab nên tăng thêm ràng buộc chéo hoặc sinh bổ sung bằng model nhỏ hơn (3B–8B local) để tăng tỉ lệ cặp DPO.
