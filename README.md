@@ -5,13 +5,6 @@ _Tài liệu đề bài & chấm điểm:_ [RUBRIC.md](RUBRIC.md) · [guide/inde
 
 ---
 
-## Danh sách thành viên
-
-| STT | Họ tên           | MSSV        |
-| --- | ---------------- | ----------- |
-| 1   | Vũ Trí Dũng      | 2A02603478  |
-| 2   | Khổng Tiến Dương | 2A202603467 |
-
 ## 1. Kiến trúc & Phân công
 
 | Thành phần                                     | File                                                                                                     | Nội dung                                                                                                                                                                                                                                                                         |
