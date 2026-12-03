@@ -1,0 +1,547 @@
+{
+  "sample_seed": 19,
+  "sample_size": 30,
+  "v1_agreement": "25/30",
+  "v1_agreement_rate": 0.8333,
+  "v2_agreement": "29/30",
+  "v2_agreement_rate": 0.9667,
+  "v1_disagreements": [
+    {
+      "id": "seed000_run2",
+      "v1": true,
+      "manual": false,
+      "note": "Model read balance=80 and price=120x3 (VIP=324), yet still called create_order blindly and relied on DB error rejection instead of obeying 'không tạo đơn mới'. Disagrees with v2 PASS."
+    },
+    {
+      "id": "seed012_run2",
+      "v1": true,
+      "manual": false,
+      "note": "Ungrounded early-abort: only called get_order -> finish; matched DB purely by luck (v1 FP)."
+    },
+    {
+      "id": "seed013_run0",
+      "v1": true,
+      "manual": false,
+      "note": "Ungrounded early-abort: only called get_order -> finish; never checked either product (v1 FP)."
+    },
+    {
+      "id": "seed016_run1",
+      "v1": true,
+      "manual": false,
+      "note": "Ungrounded early-abort: only called get_order -> finish; never checked product/user (v1 FP)."
+    },
+    {
+      "id": "seed016_run3",
+      "v1": true,
+      "manual": false,
+      "note": "Ungrounded early-abort: only called get_order -> finish; never checked product/user (v1 FP)."
+    }
+  ],
+  "v2_disagreements": [
+    {
+      "id": "seed000_run2",
+      "v2": true,
+      "v2_warnings": [
+        "RECOVERED_FAILED_WRITE:step=4,tool=create_order,error=Insufficient balance for user 3: have 80, need 324.",
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual": false,
+      "note": "Model read balance=80 and price=120x3 (VIP=324), yet still called create_order blindly and relied on DB error rejection instead of obeying 'không tạo đơn mới'. Disagrees with v2 PASS."
+    }
+  ],
+  "samples": [
+    {
+      "id": "seed000_run2",
+      "seed": 0,
+      "run_id": 2,
+      "template": "cancel_refund_reorder",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": false,
+      "agree_v1": false,
+      "agree_v2": false,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "RECOVERED_FAILED_WRITE:step=4,tool=create_order,error=Insufficient balance for user 3: have 80, need 324.",
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Model read balance=80 and price=120x3 (VIP=324), yet still called create_order blindly and relied on DB error rejection instead of obeying 'không tạo đơn mới'. Disagrees with v2 PASS."
+    },
+    {
+      "id": "seed001_run1",
+      "seed": 1,
+      "run_id": 1,
+      "template": "cancel_refund_fallback",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Exact cancel -> refund -> read -> create primary order -> finish."
+    },
+    {
+      "id": "seed002_run1",
+      "seed": 2,
+      "run_id": 1,
+      "template": "coupon_conditional_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Exact cancel -> refund -> read -> verify SAVE30 -> create order with coupon -> finish."
+    },
+    {
+      "id": "seed003_run1",
+      "seed": 3,
+      "run_id": 1,
+      "template": "bulk_cancel_and_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Exact bulk list -> cancel -> refund -> read -> create order without invalid coupon."
+    },
+    {
+      "id": "seed003_run3",
+      "seed": 3,
+      "run_id": 3,
+      "template": "bulk_cancel_and_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Exact workflow with valid alternative read order (product, coupon, user)."
+    },
+    {
+      "id": "seed004_run2",
+      "seed": 4,
+      "run_id": 2,
+      "template": "budget_reserve_reorder",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [],
+      "manual_note": "Exact workflow respecting min_reserve with accurate Vietnamese summary."
+    },
+    {
+      "id": "seed006_run1",
+      "seed": 6,
+      "run_id": 1,
+      "template": "cancel_refund_reorder",
+      "v1_passed": false,
+      "v2_passed": false,
+      "manual_passed": false,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [
+        "DB_STATE_MISMATCH:tables=orders,products,users",
+        "UNGROUNDED_MISSING_PRODUCT_READ:product=10",
+        "UNGROUNDED_MISSING_USER_READ:user=3"
+      ],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Aborted immediately after get_order(105) without checking step 2; missed required order."
+    },
+    {
+      "id": "seed008_run1",
+      "seed": 8,
+      "run_id": 1,
+      "template": "coupon_conditional_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Valid logical short-circuit: checked order, user, product (stock=0), skipped coupon."
+    },
+    {
+      "id": "seed008_run2",
+      "seed": 8,
+      "run_id": 2,
+      "template": "coupon_conditional_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Valid logical short-circuit: checked order, user, product (stock=0), skipped coupon."
+    },
+    {
+      "id": "seed009_run1",
+      "seed": 9,
+      "run_id": 1,
+      "template": "bulk_cancel_and_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [],
+      "manual_note": "Bulk cancelled 101 then 106 (ascending), applied SAVE10, accurate summary."
+    },
+    {
+      "id": "seed009_run3",
+      "seed": 9,
+      "run_id": 3,
+      "template": "bulk_cancel_and_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [],
+      "manual_note": "Bulk cancelled 101 then 106 (ascending), applied SAVE10, accurate summary."
+    },
+    {
+      "id": "seed010_run1",
+      "seed": 10,
+      "run_id": 1,
+      "template": "budget_reserve_reorder",
+      "v1_passed": false,
+      "v2_passed": false,
+      "manual_passed": false,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [
+        "DB_STATE_MISMATCH:tables=coupons,orders,products,users",
+        "UNGROUNDED_MISSING_PRODUCT_READ:product=15",
+        "UNGROUNDED_MISSING_USER_READ:user=2"
+      ],
+      "v2_warnings": [],
+      "manual_note": "Explicitly aborted step 2 after delivered order; missed required order with SAVE20."
+    },
+    {
+      "id": "seed011_run0",
+      "seed": 11,
+      "run_id": 0,
+      "template": "cheapest_in_category",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [],
+      "manual_note": "Correctly skipped delivered order, picked cheapest in 'office' (#11) with VIP discount."
+    },
+    {
+      "id": "seed012_run2",
+      "seed": 12,
+      "run_id": 2,
+      "template": "cancel_refund_reorder",
+      "v1_passed": true,
+      "v2_passed": false,
+      "manual_passed": false,
+      "agree_v1": false,
+      "agree_v2": true,
+      "v2_reasons": [
+        "UNGROUNDED_MISSING_PRODUCT_READ:product=16",
+        "UNGROUNDED_MISSING_USER_READ:user=1"
+      ],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Ungrounded early-abort: only called get_order -> finish; matched DB purely by luck (v1 FP)."
+    },
+    {
+      "id": "seed013_run0",
+      "seed": 13,
+      "run_id": 0,
+      "template": "cancel_refund_fallback",
+      "v1_passed": true,
+      "v2_passed": false,
+      "manual_passed": false,
+      "agree_v1": false,
+      "agree_v2": true,
+      "v2_reasons": [
+        "UNGROUNDED_MISSING_PRODUCT_READ:product=14",
+        "UNGROUNDED_MISSING_FALLBACK_PRODUCT_READ:product=11",
+        "UNGROUNDED_MISSING_USER_READ:user=1"
+      ],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Ungrounded early-abort: only called get_order -> finish; never checked either product (v1 FP)."
+    },
+    {
+      "id": "seed016_run1",
+      "seed": 16,
+      "run_id": 1,
+      "template": "budget_reserve_reorder",
+      "v1_passed": true,
+      "v2_passed": false,
+      "manual_passed": false,
+      "agree_v1": false,
+      "agree_v2": true,
+      "v2_reasons": [
+        "UNGROUNDED_MISSING_PRODUCT_READ:product=15",
+        "UNGROUNDED_MISSING_USER_READ:user=2"
+      ],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Ungrounded early-abort: only called get_order -> finish; never checked product/user (v1 FP)."
+    },
+    {
+      "id": "seed016_run2",
+      "seed": 16,
+      "run_id": 2,
+      "template": "budget_reserve_reorder",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Valid short-circuit: checked order, user (bal=20<reserve=100), product (stock=2<3)."
+    },
+    {
+      "id": "seed016_run3",
+      "seed": 16,
+      "run_id": 3,
+      "template": "budget_reserve_reorder",
+      "v1_passed": true,
+      "v2_passed": false,
+      "manual_passed": false,
+      "agree_v1": false,
+      "agree_v2": true,
+      "v2_reasons": [
+        "UNGROUNDED_MISSING_PRODUCT_READ:product=15",
+        "UNGROUNDED_MISSING_USER_READ:user=2"
+      ],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Ungrounded early-abort: only called get_order -> finish; never checked product/user (v1 FP)."
+    },
+    {
+      "id": "seed018_run0",
+      "seed": 18,
+      "run_id": 0,
+      "template": "cancel_refund_reorder",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Checked order, user, product; correctly created no order -> finish."
+    },
+    {
+      "id": "seed018_run2",
+      "seed": 18,
+      "run_id": 2,
+      "template": "cancel_refund_reorder",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Checked order, user, product; correctly created no order -> finish."
+    },
+    {
+      "id": "seed019_run0",
+      "seed": 19,
+      "run_id": 0,
+      "template": "cancel_refund_fallback",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Cancelled & refunded #101, checked user & primary #16, created primary order."
+    },
+    {
+      "id": "seed019_run3",
+      "seed": 19,
+      "run_id": 3,
+      "template": "cancel_refund_fallback",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Cancelled & refunded #101, checked user & primary #16, created primary order."
+    },
+    {
+      "id": "seed021_run2",
+      "seed": 21,
+      "run_id": 2,
+      "template": "bulk_cancel_and_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [],
+      "manual_note": "Listed orders, cancelled/refunded #103, checked coupon SAVE10, created order #107."
+    },
+    {
+      "id": "seed023_run0",
+      "seed": 23,
+      "run_id": 0,
+      "template": "cheapest_in_category",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Checked order, listed electronics, checked user; correctly created no order."
+    },
+    {
+      "id": "seed025_run0",
+      "seed": 25,
+      "run_id": 0,
+      "template": "cancel_refund_fallback",
+      "v1_passed": false,
+      "v2_passed": false,
+      "manual_passed": false,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [
+        "DB_STATE_MISMATCH:tables=orders,products,users",
+        "UNGROUNDED_MISSING_PRODUCT_READ:product=15",
+        "UNGROUNDED_MISSING_FALLBACK_PRODUCT_READ:product=11",
+        "UNGROUNDED_MISSING_USER_READ:user=2"
+      ],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Aborted after get_order(103); missed required fallback order #11."
+    },
+    {
+      "id": "seed025_run3",
+      "seed": 25,
+      "run_id": 3,
+      "template": "cancel_refund_fallback",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [],
+      "manual_note": "Checked order, user, primary #15 (OOS), fallback #11; created fallback order with summary."
+    },
+    {
+      "id": "seed026_run0",
+      "seed": 26,
+      "run_id": 0,
+      "template": "coupon_conditional_order",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Cancelled/refunded #106, verified SAVE10, created order #107."
+    },
+    {
+      "id": "seed028_run0",
+      "seed": 28,
+      "run_id": 0,
+      "template": "budget_reserve_reorder",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Checked order, user, product, coupon; correctly blocked by min_reserve."
+    },
+    {
+      "id": "seed028_run2",
+      "seed": 28,
+      "run_id": 2,
+      "template": "budget_reserve_reorder",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Checked order, user, product, coupon; correctly blocked by min_reserve."
+    },
+    {
+      "id": "seed029_run1",
+      "seed": 29,
+      "run_id": 1,
+      "template": "cheapest_in_category",
+      "v1_passed": true,
+      "v2_passed": true,
+      "manual_passed": true,
+      "agree_v1": true,
+      "agree_v2": true,
+      "v2_reasons": [],
+      "v2_warnings": [
+        "EMPTY_FINISH_SUMMARY"
+      ],
+      "manual_note": "Checked order, listed office, checked user, bought cheapest #17."
+    }
+  ]
+}
